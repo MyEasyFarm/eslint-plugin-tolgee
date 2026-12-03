@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-03
+
+### Fixed
+
+- **`tolgee/prefer-t-function`** — a `<T>` whose nearest enclosing function is anonymous (`items.map((item) => <T … />)`, an arrow inside `useCallback`, `React.memo(() => …)`) was never reported, even with a fixable `const { t } = useTranslate()` binding in scope: the component-context heuristic returned "uncertain" and the rule bailed before looking for `t`. A `useTranslate()` `t` in scope already proves a hook-capable component encloses the site, so the rule now looks it up first and reports + autofixes regardless of context; the context heuristic gates only the `preferTFunctionManual` path (no `t` in scope), which behaves as before. The docs now note that a `t()` string produced in a deferred callback (e.g. modal props, stale `useCallback` deps) does not follow a language switch, unlike `<T>`. ([#1](https://github.com/MyEasyFarm/eslint-plugin-tolgee/issues/1))
+- **`tolgee/prefer-hoisted-tag`** — same blind spot, same fix: a hoistable `<T>` inside an anonymous callback is now reported (suggestion, or fix with `{ autofix: true }`) when a `useTranslate()` `t` is in scope.
+
 ## [0.4.0] — 2026-06-15
 
 ### Added
