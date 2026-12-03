@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "prConcurrentLimit": 1,
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Widening the eslint peer range claims compatibility nobody tested; keep it manual",
+      "matchDepTypes": ["peerDependencies"],
+      "enabled": false
+    },
+    {
+      "description": "Newer types would let code use Node APIs that consumers on older supported Node (engines >=20) lack",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "22.x"
+    }
+  ]
+}
