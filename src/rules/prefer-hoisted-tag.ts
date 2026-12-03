@@ -196,14 +196,14 @@ const rule: Rule.RuleModule = {
         const inner = extractWholeMessageInner(String(dvText), w)
         if (inner === null) return
 
-        // 10. Component context
-        if (getComponentContext(node) !== 'component') return
-
         const keyRaw = keyNode.type === 'Literal' ? keyNode.value : keyNode.quasis[0].value.cooked
         const data = { tag, key: String(keyRaw) }
 
+        // 10. A useTranslate() t in scope already proves a hook-capable component
+        //     encloses the site, so the context heuristic only gates the manual path.
         const variable = findUseTranslateT(context, node)
         if (!variable) {
+          if (getComponentContext(node) !== 'component') return
           context.report({ node: el, messageId: 'preferHoistedTagManual', data })
           return
         }

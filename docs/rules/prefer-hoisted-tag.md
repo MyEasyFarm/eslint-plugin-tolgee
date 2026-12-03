@@ -31,7 +31,7 @@ So applying the transform must be paired with a Tolgee migration: strip the wrap
 A `<T>` (or `prop={<T … />}`) is reported only when **all** hold:
 
 1. `keyName` and `defaultValue` are static strings.
-2. It is inside a component (uppercase-named function). A `const { t } = useTranslate()` binding in scope makes the report carry a suggestion/fix; with no `t` in scope it is reported for manual conversion (`preferHoistedTagManual`).
+2. A `const { t } = useTranslate()` binding is in scope — the report then carries a suggestion/fix wherever the site sits, anonymous callbacks included — or, with no such `t`, the site is inside a component (uppercase-named function) and is reported for manual conversion (`preferHoistedTagManual`).
 3. No `ns` / `noWrap` / `language` / `orEmpty` props, no spread props, and no spread in `params` (different semantics / not statically verifiable).
 4. `params` is an object literal with **exactly one** property, key `W`, whose value is a **pure wrapper**: a childless `<W …props />`, or a render-prop `(chunks) => <W …props>{chunks}</W>` whose body returns a single element whose only child is the chunk identifier.
 5. The **rendered element tag equals the message tag name equals the param key** (`EL === W`). A divergent case like `params={{ p: <span /> }}` is left untouched.

@@ -78,6 +78,10 @@ run({
       code: `function C() { const { t } = useTranslate(); return <T keyName="k" defaultValue="<aside>X</aside>" params={{ aside: <aside /> }} /> }`,
       options: [{ tags: ['p', 'span'] }],
     },
+    // 22. Anonymous callback, no t in scope -> undecidable context, bail
+    {
+      code: `function C() { return <>{items.map(() => <T keyName="k" defaultValue="<p>X</p>" params={{ p: <p /> }} />)}</> }`,
+    },
   ],
 
   invalid: [
@@ -133,6 +137,13 @@ run({
       code: `function C() { const { t } = useTranslate(); return <T keyName="k" defaultValue="<p>You don't</p>" params={{ p: <p /> }} /> }`,
       options: [{ autofix: true }],
       output: `function C() { const { t } = useTranslate(); return <p>{t('k', "You don't")}</p> }`,
+      errors: [{ messageId: 'preferHoistedTag' }],
+    },
+    // 23. Anonymous map callback inside component, t in scope -> fix
+    {
+      code: `function C() { const { t } = useTranslate(); return <>{items.map(() => <T keyName="k" defaultValue="<p>X</p>" params={{ p: <p /> }} />)}</> }`,
+      options: [{ autofix: true }],
+      output: `function C() { const { t } = useTranslate(); return <>{items.map(() => <p>{t('k', 'X')}</p>)}</> }`,
       errors: [{ messageId: 'preferHoistedTag' }],
     },
   ],
