@@ -48,9 +48,9 @@ run({
     },
     // 11. Lowercase-const arrow ('plain')
     { code: `const x = () => <T keyName="k" defaultValue="x" />` },
-    // 12. Anonymous callback inside component
+    // 12. Anonymous callback inside component, no t in scope -> undecidable, bail
     {
-      code: `function C() { const { t } = useTranslate(); return <>{items.map(() => <T keyName="k" defaultValue="x" />)}</> }`,
+      code: `function C() { return <>{items.map(() => <T keyName="k" defaultValue="x" />)}</> }`,
     },
     // 13. React.memo/HOC anonymous
     { code: `const Foo = React.memo(() => <T keyName="k" defaultValue="x" />)` },
@@ -155,6 +155,24 @@ run({
     {
       code: `function C() { const { t } = useTranslate(); return <T keyName="foo" defaultValue={\`{count, plural, one {# item} other {# items}}\`} /> }`,
       output: `function C() { const { t } = useTranslate(); return t('foo', \`{count, plural, one {# item} other {# items}}\`) }`,
+      errors: [{ messageId: 'preferTFunctionFixable' }],
+    },
+    // 33. Anonymous map callback inside component, t in scope -> fix
+    {
+      code: `function C() { const { t } = useTranslate(); return <>{items.map(() => <T keyName="k" defaultValue="x" />)}</> }`,
+      output: `function C() { const { t } = useTranslate(); return <>{items.map(() => t('k', 'x'))}</> }`,
+      errors: [{ messageId: 'preferTFunctionFixable' }],
+    },
+    // 34. Nested anonymous arrows inside useCallback, t in scope -> fix
+    {
+      code: `const FileManager = () => { const { t } = useTranslate(); const confirmDelete = useCallback((file: File) => () => { openModal({ title: <T keyName="k" defaultValue="Delete file?" /> }) }, []) }`,
+      output: `const FileManager = () => { const { t } = useTranslate(); const confirmDelete = useCallback((file: File) => () => { openModal({ title: t('k', 'Delete file?') }) }, []) }`,
+      errors: [{ messageId: 'preferTFunctionFixable' }],
+    },
+    // 35. HOC-wrapped anonymous component with its own useTranslate -> fix
+    {
+      code: `const Foo = React.memo(() => { const { t } = useTranslate(); return <T keyName="k" defaultValue="x" /> })`,
+      output: `const Foo = React.memo(() => { const { t } = useTranslate(); return t('k', 'x') })`,
       errors: [{ messageId: 'preferTFunctionFixable' }],
     },
   ],

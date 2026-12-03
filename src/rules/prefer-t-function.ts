@@ -101,12 +101,12 @@ const rule: Rule.RuleModule = {
           dvAttr.value.type === 'JSXExpressionContainer' ? dvAttr.value.expression : dvAttr.value
         if (!isStaticString(dv)) return
 
-        // 8. Non-component context
-        if (getComponentContext(node) !== 'component') return
-
+        // 8. A useTranslate() t in scope already proves a hook-capable component
+        //    encloses the site, so the context heuristic only gates the manual path.
         const variable = findUseTranslateT(context, node)
 
         if (!variable) {
+          if (getComponentContext(node) !== 'component') return
           context.report({ node: el, messageId: 'preferTFunctionManual' })
           return
         }

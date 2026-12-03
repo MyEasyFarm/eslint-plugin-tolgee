@@ -9,11 +9,14 @@ The precondition matters: `<T>` remains **required** whenever `params` contains 
 ## When NOT to use / known limitations
 
 - **Tag interpolation requires `<T>`**: if any `params` value is a tag handler — a JSX element/fragment (`params={{ br: <br /> }}`) **or** a render-prop function (`params={{ p: (chunks) => <p>{chunks}</p> }}`) — the site is silently skipped. A `params` object that contains a spread (`params={{ ...rest }}`) is also skipped, since the spread's contents can't be statically verified. The complementary [`tolgee/no-tag-interpolation-in-t-call`](./no-tag-interpolation-in-t-call.md) rule enforces the inverse — never pass JSX to `t()`. These two rules are consistent: `<T>` is mandatory for tags; `t()` is preferred otherwise. The check is conservative but not exhaustive: a value that only *evaluates* to an element at runtime (a conditional like `cond ? <a/> : <b/>`, or a variable holding an element) is not statically detected — keep using `<T>` for any tag interpolation.
-- **Deliberate under-reporting**: the following contexts are never reported even where a fix would be safe — this is an intentional v1 scope decision to avoid false positives:
+- **Deliberate under-reporting**: when no `const { t } = useTranslate()` binding is in scope, the following contexts are never reported even where a manual conversion would be safe — this is an intentional scope decision to avoid false positives:
   - Class components (`render()` methods and other class methods).
   - Module-scope array/object literals (e.g. route config arrays).
   - Plain (lowercase-named) functions.
   - Anonymous callbacks and HOC-wrapped components (e.g. `items.map(() => <T/>)`, `React.memo(() => <T/>)`).
+
+  When a `useTranslate()` `t` *is* in scope, the site is reported and autofixed whatever the enclosing function looks like: that binding already proves a hook-capable component encloses it.
+- **Deferred callbacks freeze the string**: `<T>` re-renders on a language switch; a `t()` string does not once it has left render. If the `<T>` sits in a callback that runs later and stores its result — modal props in a store, a `useCallback` with stale deps — the converted text stays in the old language while it is shown. Review such fixes, or keep `<T>` there with an `eslint-disable` comment.
 - **Two message IDs, two tiers**: `preferTFunctionFixable` fires when a `const { t } = useTranslate()` destructure is innermost-in-scope and carries an autofix. `preferTFunctionManual` fires when no qualifying `t` binding is in scope — the site must be converted manually (this rule never injects `useTranslate()` or its import).
 - **Not in `recommended`**: enable explicitly when you want to migrate `<T>` → `t()`. The `recommended` preset count remains seven rules unchanged.
 
@@ -60,6 +63,12 @@ function MyComponent() {
   const { t } = useTranslate()
   return <T keyName="access" defaultValue="You don't have access" />
 }
+
+// Anonymous callback with t in scope — autofixed to items.map(() => t('k', 'item'))
+function MyComponent() {
+  const { t } = useTranslate()
+  return <>{items.map(() => <T keyName="k" defaultValue="item" />)}</>
+}
 ```
 
 ### Passing examples
@@ -90,9 +99,8 @@ function validate() {
   return <T keyName="k" defaultValue="Required" />
 }
 
-// Anonymous callback inside component — not reported
+// Anonymous callback with no t in scope — not reported
 function MyComponent() {
-  const { t } = useTranslate()
   return <>{items.map(() => <T keyName="k" defaultValue="item" />)}</>
 }
 
