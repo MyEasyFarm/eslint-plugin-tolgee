@@ -1,6 +1,6 @@
 # `tolgee/prefer-t-function`
 
-Flags `<T>` components that have a static key, a static default value, and **no tag interpolation in `params`** — situations where the `t()` function is fully equivalent. When a `const { t } = useTranslate()` binding is already in scope at the flagged site, the rule attaches an autofix; otherwise it reports the site for manual conversion.
+Flags `<T>` components that have a static key, a static default value, and **no tag interpolation in `params`** — situations where the `t()` function is fully equivalent. When a `const { t } = useTranslate()` binding is already in scope at the flagged site, the rule attaches an autofix, or a suggestion if the `<T>` is created outside render; otherwise it reports the site for manual conversion.
 
 The precondition matters: `<T>` remains **required** whenever `params` contains a tag handler — a JSX element/fragment or a render-prop function (tag interpolation). This rule only touches sites where `t()` is a genuine drop-in replacement.
 
@@ -16,8 +16,12 @@ The precondition matters: `<T>` remains **required** whenever `params` contains 
   - Anonymous callbacks and HOC-wrapped components (e.g. `items.map(() => <T/>)`, `React.memo(() => <T/>)`).
 
   When a `useTranslate()` `t` *is* in scope, the site is reported and autofixed whatever the enclosing function looks like: that binding already proves a hook-capable component encloses it.
-- **Deferred callbacks freeze the string**: `<T>` re-renders on a language switch; a `t()` string does not once it has left render. If the `<T>` sits in a callback that runs later and stores its result — modal props in a store, a `useCallback` with stale deps — the converted text stays in the old language while it is shown. Review such fixes, or keep `<T>` there with an `eslint-disable` comment.
-- **Two message IDs, two tiers**: `preferTFunctionFixable` fires when a `const { t } = useTranslate()` destructure is innermost-in-scope and carries an autofix. `preferTFunctionManual` fires when no qualifying `t` binding is in scope — the site must be converted manually (this rule never injects `useTranslate()` or its import).
+- **Outside render: suggestion, not autofix**: `<T>` re-renders on a language switch; a `t()` string is fixed when it is called. Where the `<T>` is created outside render — modal props built in an event handler, a toast from a promise callback — the converted text would stay in the old language while it is shown. Such sites are reported as `preferTFunctionDeferred` with a suggestion instead of a fix. The check walks from the `<T>` up to the component that owns `t` and treats the site as created during render only if every function on the way is called during render. These count as render-time:
+  - iteration callbacks (`.map`, `.forEach`, `.filter`, …), `useMemo` callbacks and IIFEs;
+  - render props that return the `<T>`: an object property or JSX attribute not named `on*`/`handle*` (`cell`, `footer`, `rightSide`, `renderItem`), children-as-function, and local functions named `render*` or in PascalCase.
+
+  Everything else counts as deferred: `useCallback`/`useEffect` callbacks, `.then`/`setTimeout` callbacks, `on*`/`handle*` handlers, returned (curried) functions, other locally declared functions. A `<T>` passed straight into a call (`showModal(<T … />)`, `useState(<T … />)`) is deferred too, except array building (`push`, `unshift`, `concat`). In doubt the rule picks the suggestion.
+- **Three message IDs**: `preferTFunctionFixable` fires when a `const { t } = useTranslate()` destructure is innermost-in-scope and the `<T>` is created during render. It carries an autofix. `preferTFunctionDeferred` fires in the same case for a `<T>` created outside render. It carries the same conversion as a suggestion. `preferTFunctionManual` fires when no qualifying `t` binding is in scope. The site must be converted manually: this rule never injects `useTranslate()` or its import, and never removes a `T` import that a fix leaves unused.
 - **Not in `recommended`**: enable explicitly when you want to migrate `<T>` → `t()`. The `recommended` preset count remains seven rules unchanged.
 
 ## Rule details
@@ -68,6 +72,14 @@ function MyComponent() {
 function MyComponent() {
   const { t } = useTranslate()
   return <>{items.map(() => <T keyName="k" defaultValue="item" />)}</>
+}
+
+// Created in an event handler — reported as preferTFunctionDeferred (suggestion only)
+function MyComponent() {
+  const { t } = useTranslate()
+  const onDelete = useCallback(() => {
+    dispatch(showModal({ title: <T keyName="k" defaultValue="Delete?" /> }))
+  }, [dispatch])
 }
 ```
 
@@ -129,7 +141,8 @@ This rule has no options.
 
 | ID                       | When it fires                                                                                                                                  |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preferTFunctionFixable` | The `<T>` has a static key/default and no tag interpolation, and a `const { t } = useTranslate()` binding is innermost-in-scope. Carries an autofix. |
+| `preferTFunctionFixable` | The `<T>` has a static key/default and no tag interpolation, and a `const { t } = useTranslate()` binding is innermost-in-scope and the `<T>` is created during render. Carries an autofix. |
+| `preferTFunctionDeferred` | Same as `preferTFunctionFixable`, but the `<T>` is created outside render (event handler, async callback, hook argument, passed into a call). Carries a `convertToTFunction` suggestion instead of an autofix. |
 | `preferTFunctionManual`  | The `<T>` has a static key/default and no tag interpolation, but no qualifying `t` binding is in scope. Must be converted manually.            |
 
 ## References
