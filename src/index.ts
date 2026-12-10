@@ -13,7 +13,7 @@ import requireKey from './rules/require-key.js'
 const plugin = {
   meta: {
     name: '@myeasyfarm/eslint-plugin-tolgee',
-    version: '0.4.1',
+    version: '0.4.2',
   },
   rules: {
     'require-key': requireKey,

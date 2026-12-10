@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.4.2] — 2026-12-10
+
 ### Fixed
 
 - **`tolgee/prefer-t-function`** — since 0.4.1 the rule autofixed a `<T>` created outside render, e.g. modal props built in a `useCallback` handler or a toast shown from a promise `.then`. There `t()` is not equivalent: `<T>` follows a language switch, while a `t()` string is fixed when it is called, so the text stayed in the old language while the modal or toast was open. Such sites are now reported as `preferTFunctionDeferred` and carry the same conversion as a `convertToTFunction` suggestion instead of a `--fix`. A site counts as created during render only if every function between the `<T>` and the component owning `t` is an iteration callback, a `useMemo` callback, an IIFE or a render prop that returns the `<T>` (`cell`, `footer`, `renderItem`, …; any property or attribute not named `on*`/`handle*`), and the `<T>` is not passed straight into a call other than `push`/`unshift`/`concat`. Anything else, including what the rule does not recognise, gets the suggestion. Render-time sites (table cells and footers, `.map` in JSX, list-option render props) keep the autofix. Reported by a downstream consumer: 7 of 18 autofixed sites were outside render.
